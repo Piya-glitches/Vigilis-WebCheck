@@ -112,7 +112,11 @@ a:hover { color: var(--brand-bridge); }
 }
 .hero-pathways {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 460px;
+  transform: translateY(-50%);
   z-index: 0;
   opacity: 0.9;
   pointer-events: none;
