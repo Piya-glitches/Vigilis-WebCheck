@@ -105,23 +105,14 @@ a:hover { color: var(--brand-bridge); }
 
 /* Hero */
 .hero {
-  position: relative;
   text-align: center;
-  padding: 56px 20px 40px;
-  overflow: hidden;
+  padding: 40px 20px;
+  min-height: calc(100vh - 260px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
-.hero-pathways {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 460px;
-  transform: translateY(-50%);
-  z-index: 0;
-  opacity: 0.9;
-  pointer-events: none;
-}
-.hero > * { position: relative; z-index: 1; }
 
 .eyebrow {
   display: inline-block;
