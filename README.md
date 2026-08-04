@@ -13,6 +13,11 @@ scanner — it evaluates *publicly observable* security configuration only.
 
 ---
 
+## Prerequisites
+
+- Python 3.10+ (for running locally), **or**
+- Docker + Docker Compose (for running in a container — no local Python setup needed)
+
 ## Features
 
 - **HTTPS Verification** — independently probes both HTTP and HTTPS and
@@ -80,6 +85,28 @@ Then open **http://localhost:5000** in your browser.
 The SQLite database is created automatically at `instance/vigilis.sqlite3`
 on first run.
 
+## Running with Docker
+
+**Using Docker Compose (recommended):**
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:5000**. Scan history persists across
+restarts in a Docker volume (`vigilis-data`).
+
+To run in the background:
+```bash
+docker compose up -d --build
+```
+
+To stop:
+```bash
+docker compose down          # keeps your scan history
+docker compose down -v       # also deletes scan history
+```
+
 ## Usage
 
 1. Enter a domain or full URL (e.g. `example.com` or `https://example.com`)
@@ -125,7 +152,3 @@ on first run.
 - Certificate inspection connects directly to port 443 using Python's
   standard `ssl` module; header analysis uses a standard HTTP(S) GET
   request with a descriptive User-Agent.
-- This project was built for the **Summer Training Project 2026 —
-  Website Security Checker** brief, extended to the full VIGILIS product
-  vision (professional assessment platform rather than a simple checker
-  script).
