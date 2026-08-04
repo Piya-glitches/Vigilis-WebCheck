@@ -1,10 +1,3 @@
-"""
-reports/report_generator.py
-
-Responsibility: produce downloadable reports from completed
-assessment data. Every format consumes identical structured data --
-only presentation differs. No assessment logic lives here.
-"""
 
 import io
 from datetime import datetime

@@ -1,27 +1,9 @@
-"""
-services/recommendations.py
-
-Responsibility: transform assessment evidence into actionable,
-educational recommendations. This layer never invents information --
-every recommendation is derived strictly from evidence produced by
-the assessment modules.
-"""
 
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 
 
 def generate(evidence: dict) -> list:
-    """
-    Return a list of recommendation dictionaries, ordered by
-    severity:
-
-        {
-            "finding": str,
-            "risk": str,
-            "severity": "High" | "Medium" | "Low",
-            "recommendation": str,
-        }
-    """
+    
     findings = []
 
     https_evidence = evidence.get("https", {})

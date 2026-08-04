@@ -1,17 +1,4 @@
-"""
-services/scoring.py
 
-Responsibility: interpret evidence produced by assessment modules
-and translate it into an explainable numeric score.
-
-The scoring engine never performs assessments itself, and it never
-contacts the network. Every point awarded or withheld can be traced
-back to a specific piece of evidence, satisfying the constitutional
-requirement that "every score awarded by VIGILIS should be
-explainable."
-"""
-
-# Point allocation mirrors the Summer Training Project specification.
 POINTS = {
     "https_enabled": 20,
     "valid_ssl_certificate": 20,
@@ -35,21 +22,7 @@ def _rating_for(total: int) -> str:
 
 
 def calculate_score(evidence: dict) -> dict:
-    """
-    Consume the evidence dictionary produced by the assessment
-    engine and return a structured, explainable score:
 
-        {
-            "total": int,
-            "max": int,
-            "rating": str,
-            "breakdown": [
-                {"key": str, "label": str, "points_awarded": int,
-                 "points_possible": int, "reason": str},
-                ...
-            ],
-        }
-    """
     breakdown = []
     total = 0
 

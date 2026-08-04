@@ -1,9 +1,3 @@
-"""
-modules/ssl_module.py
-
-Responsibility: retrieve and evaluate the TLS certificate presented
-by a host on port 443. Evidence only -- no scoring, no reporting.
-"""
 
 import socket
 import ssl
@@ -21,24 +15,7 @@ def _parse_cert_date(value: str):
 
 
 def assess(hostname: str) -> dict:
-    """
-    Connect to hostname:443, retrieve the certificate, and report
-    structured evidence:
-
-        {
-            "module": "ssl",
-            "certificate_found": bool,
-            "issuer": str | None,
-            "subject": str | None,
-            "valid_from": str | None,
-            "valid_until": str | None,
-            "days_remaining": int | None,
-            "is_expired": bool | None,
-            "is_self_signed": bool | None,
-            "protocol_version": str | None,
-            "error": str | None,
-        }
-    """
+    
     evidence = {
         "module": "ssl",
         "certificate_found": False,

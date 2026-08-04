@@ -1,12 +1,3 @@
-"""
-app.py
-
-VIGILIS -- Professional Website Security Assessment Platform
-
-Presentation layer only. Routes receive requests, validate input,
-call services/engine, and render responses. No assessment logic,
-scoring, or report formatting lives here (see docs/ARCHITECTURE).
-"""
 
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file, jsonify
 import io
@@ -26,6 +17,9 @@ db.init_db()
 def index():
     return render_template("index.html")
 
+@app.route("/healthz")
+def healthz():
+    return {"status": "ok"}, 200
 
 @app.route("/scan", methods=["POST"])
 def scan():
@@ -43,7 +37,6 @@ def scan():
 
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
-    """JSON API endpoint, useful for automated testing or future integrations."""
     raw_input = (request.get_json(silent=True) or {}).get("website", "")
     try:
         hostname = normalize_input(raw_input)

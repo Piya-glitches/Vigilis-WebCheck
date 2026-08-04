@@ -1,16 +1,9 @@
-"""
-modules/headers_module.py
-
-Responsibility: inspect HTTP response headers returned by a host and
-report which security-relevant headers are present. Evidence only.
-"""
 
 import requests
 
 TIMEOUT = 6
 
-# Each entry: key used internally, the actual HTTP header name, and a
-# short educational description of its purpose.
+
 CHECKED_HEADERS = [
     {
         "key": "hsts",
@@ -46,22 +39,7 @@ CHECKED_HEADERS = [
 
 
 def assess(hostname: str) -> dict:
-    """
-    Request the host over HTTPS (falling back to HTTP if HTTPS is
-    unavailable) and report which security headers are present.
-
-    Returns:
-        {
-            "module": "headers",
-            "reachable": bool,
-            "headers": {
-                "hsts": {"present": bool, "value": str | None, "purpose": str},
-                ...
-            },
-            "raw_headers": dict,
-            "error": str | None,
-        }
-    """
+    
     evidence = {
         "module": "headers",
         "reachable": False,

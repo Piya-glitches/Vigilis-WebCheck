@@ -1,10 +1,3 @@
-"""
-persistence/db.py
-
-Responsibility: persist and retrieve scan metadata and results.
-This layer contains no assessment logic -- it only stores and
-returns structured data produced elsewhere.
-"""
 
 import json
 import sqlite3

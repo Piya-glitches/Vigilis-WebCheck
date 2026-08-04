@@ -1,13 +1,3 @@
-"""
-modules/https_module.py
-
-Responsibility: determine the real-world HTTPS behavior of a host.
-
-Per the Product Constitution, this module never assumes security.
-It independently probes both HTTP and HTTPS, observes redirect
-behavior, and reports evidence. It does not calculate scores and
-does not know how its findings will be used downstream.
-"""
 
 import requests
 
@@ -15,21 +5,7 @@ TIMEOUT = 6
 
 
 def assess(hostname: str) -> dict:
-    """
-    Probe a hostname over both HTTP and HTTPS.
-
-    Returns a structured evidence dictionary:
-        {
-            "module": "https",
-            "https_available": bool,
-            "http_available": bool,
-            "http_redirects_to_https": bool,
-            "hsts_enforced": bool,   # filled in by headers_module normally,
-                                     # left False here; kept independent
-            "final_url": str | None,
-            "error": str | None,
-        }
-    """
+    
     evidence = {
         "module": "https",
         "https_available": False,
