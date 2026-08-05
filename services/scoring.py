@@ -30,30 +30,44 @@ def calculate_score(evidence: dict) -> dict:
     https_ok = bool(https_evidence.get("https_available"))
     points = POINTS["https_enabled"] if https_ok else 0
     total += points
+    if https_ok and https_evidence.get("certificate_trusted") is False:
+        https_reason = (
+            "HTTPS connection was established, but the presented "
+            "certificate is not trusted by a standard trust store."
+        )
+    elif https_ok:
+        https_reason = "HTTPS connection was successfully established."
+    else:
+        https_reason = "The website did not respond over HTTPS on port 443."
     breakdown.append({
         "key": "https_enabled",
         "label": "HTTPS Enabled",
         "points_awarded": points,
         "points_possible": POINTS["https_enabled"],
-        "reason": (
-            "HTTPS connection was successfully established."
-            if https_ok else
-            "The website did not respond over HTTPS on port 443."
-        ),
+        "reason": https_reason,
     })
 
     ssl_evidence = evidence.get("ssl", {})
     cert_found = bool(ssl_evidence.get("certificate_found"))
     is_expired = ssl_evidence.get("is_expired")
-    ssl_valid = cert_found and is_expired is False
+    trust_verified = bool(ssl_evidence.get("trust_verified"))
+    # A certificate only counts as "valid" for scoring purposes if it was
+    # found, is not expired, AND is trusted by a standard trust store.
+    # This ensures self-signed / untrusted-CA certs correctly score 0
+    # instead of passing just because they haven't expired.
+    ssl_valid = cert_found and is_expired is False and trust_verified
     points = POINTS["valid_ssl_certificate"] if ssl_valid else 0
     total += points
+
     if not cert_found:
         reason = "No valid TLS certificate could be retrieved."
     elif is_expired:
         reason = "The TLS certificate has expired."
+    elif not trust_verified:
+        detail = ssl_evidence.get("verification_error") or "verification failed"
+        reason = f"The certificate is not trusted by browsers ({detail})."
     else:
-        reason = f"A valid certificate was found, issued by {ssl_evidence.get('issuer') or 'an unspecified authority'}."
+        reason = f"A valid, trusted certificate was found, issued by {ssl_evidence.get('issuer') or 'an unspecified authority'}."
     breakdown.append({
         "key": "valid_ssl_certificate",
         "label": "Valid SSL Certificate",

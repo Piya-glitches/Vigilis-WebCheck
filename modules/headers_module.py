@@ -1,5 +1,8 @@
 
 import requests
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 TIMEOUT = 6
 
@@ -38,8 +41,34 @@ CHECKED_HEADERS = [
 ]
 
 
+def _fetch(scheme: str, hostname: str):
+    """Try a verified request first; on a certificate error, retry
+    unverified so header data can still be collected from sites with
+    expired/self-signed certs. Returns a Response or None."""
+    try:
+        return requests.get(
+            f"{scheme}://{hostname}",
+            timeout=TIMEOUT,
+            allow_redirects=True,
+            headers={"User-Agent": "VIGILIS-SecurityAssessment/1.0"},
+        )
+    except requests.exceptions.SSLError:
+        try:
+            return requests.get(
+                f"{scheme}://{hostname}",
+                timeout=TIMEOUT,
+                allow_redirects=True,
+                verify=False,
+                headers={"User-Agent": "VIGILIS-SecurityAssessment/1.0"},
+            )
+        except requests.exceptions.RequestException:
+            return None
+    except requests.exceptions.RequestException:
+        return None
+
+
 def assess(hostname: str) -> dict:
-    
+
     evidence = {
         "module": "headers",
         "reachable": False,
@@ -50,16 +79,9 @@ def assess(hostname: str) -> dict:
 
     response = None
     for scheme in ("https", "http"):
-        try:
-            response = requests.get(
-                f"{scheme}://{hostname}",
-                timeout=TIMEOUT,
-                allow_redirects=True,
-                headers={"User-Agent": "VIGILIS-SecurityAssessment/1.0"},
-            )
+        response = _fetch(scheme, hostname)
+        if response is not None:
             break
-        except requests.exceptions.RequestException:
-            continue
 
     if response is None:
         evidence["error"] = "The website could not be reached to inspect headers."

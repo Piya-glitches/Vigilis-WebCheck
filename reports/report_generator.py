@@ -35,6 +35,8 @@ def generate_txt(result: dict) -> bytes:
     lines.append("HTTPS VERIFICATION")
     lines.append("-" * 50)
     lines.append(f"HTTPS Enabled: {'Yes' if https_ev.get('https_available') else 'No'}")
+    if https_ev.get("https_available") and https_ev.get("certificate_trusted") is not None:
+        lines.append(f"Certificate Trusted: {'Yes' if https_ev.get('certificate_trusted') else 'No'}")
     lines.append(f"HTTP Available: {'Yes' if https_ev.get('http_available') else 'No'}")
     lines.append(f"HTTP redirects to HTTPS: {'Yes' if https_ev.get('http_redirects_to_https') else 'No'}")
     lines.append("")
@@ -48,6 +50,12 @@ def generate_txt(result: dict) -> bytes:
         lines.append(f"Expires On: {ssl_ev.get('valid_until')}")
         lines.append(f"Days Remaining: {ssl_ev.get('days_remaining')}")
         lines.append(f"Status: {'Expired' if ssl_ev.get('is_expired') else 'Valid'}")
+        if "trust_verified" in ssl_ev and ssl_ev.get("trust_verified") is not None:
+            lines.append(f"Trusted by Browsers: {'Yes' if ssl_ev.get('trust_verified') else 'No'}")
+        if ssl_ev.get("is_self_signed"):
+            lines.append("Note: This certificate is self-signed.")
+        elif ssl_ev.get("trust_verified") is False and ssl_ev.get("verification_error"):
+            lines.append(f"Verification Note: {ssl_ev['verification_error']}")
     else:
         lines.append("No certificate could be retrieved.")
         if ssl_ev.get("error"):
@@ -56,6 +64,8 @@ def generate_txt(result: dict) -> bytes:
 
     lines.append("SECURITY HEADERS")
     lines.append("-" * 50)
+    if result["evidence"].get("headers", {}).get("error"):
+        lines.append(f"Note: {result['evidence']['headers']['error']}")
     headers = result["evidence"].get("headers", {}).get("headers", {})
     for key, info in headers.items():
         status = "Present" if info.get("present") else "Missing"
@@ -102,6 +112,24 @@ def generate_html(result: dict) -> bytes:
         for rec in result["recommendations"]
     )
 
+    trust_row = ""
+    if "trust_verified" in ssl_ev and ssl_ev.get("trust_verified") is not None:
+        trust_row = f"<tr><td>Trusted by Browsers</td><td>{yn(ssl_ev.get('trust_verified'))}</td></tr>"
+
+    trust_note = ""
+    if ssl_ev.get("is_self_signed"):
+        trust_note = "<tr><td>Note</td><td>This certificate is self-signed.</td></tr>"
+    elif ssl_ev.get("trust_verified") is False and ssl_ev.get("verification_error"):
+        trust_note = f"<tr><td>Verification Note</td><td>{ssl_ev['verification_error']}</td></tr>"
+
+    cert_trusted_row = ""
+    if https_ev.get("https_available") and https_ev.get("certificate_trusted") is not None:
+        cert_trusted_row = f"<tr><td>Certificate Trusted</td><td>{yn(https_ev.get('certificate_trusted'))}</td></tr>"
+
+    headers_note = ""
+    if result["evidence"].get("headers", {}).get("error"):
+        headers_note = f"<p class=\"missing\">{result['evidence']['headers']['error']}</p>"
+
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -137,6 +165,7 @@ def generate_html(result: dict) -> bytes:
   <h2>HTTPS Verification</h2>
   <table>
     <tr><td>HTTPS Enabled</td><td>{yn(https_ev.get('https_available'))}</td></tr>
+    {cert_trusted_row}
     <tr><td>HTTP Available</td><td>{yn(https_ev.get('http_available'))}</td></tr>
     <tr><td>HTTP redirects to HTTPS</td><td>{yn(https_ev.get('http_redirects_to_https'))}</td></tr>
   </table>
@@ -148,9 +177,12 @@ def generate_html(result: dict) -> bytes:
     <tr><td>Expires On</td><td>{ssl_ev.get('valid_until') or 'N/A'}</td></tr>
     <tr><td>Days Remaining</td><td>{ssl_ev.get('days_remaining') if ssl_ev.get('days_remaining') is not None else 'N/A'}</td></tr>
     <tr><td>Status</td><td>{'Expired' if ssl_ev.get('is_expired') else ('Valid' if ssl_ev.get('certificate_found') else 'Not Found')}</td></tr>
+    {trust_row}
+    {trust_note}
   </table>
 
   <h2>Security Headers</h2>
+  {headers_note}
   <table><tr><th>Header</th><th>Status</th></tr>{header_rows}</table>
 
   <h2>Recommendations</h2>
@@ -183,6 +215,9 @@ def generate_pdf(result: dict) -> bytes:
     heading_style = ParagraphStyle("VigilisHeading", parent=styles["Heading2"], textColor=colors.HexColor("#3B82F6"))
     body_style = styles["BodyText"]
 
+    ssl_ev = result["evidence"].get("ssl", {})
+    https_ev = result["evidence"].get("https", {})
+
     story = [
         Paragraph("VIGILIS", title_style),
         Paragraph("Professional Website Security Assessment Report", body_style),
@@ -214,7 +249,27 @@ def generate_pdf(result: dict) -> bytes:
     story.append(breakdown_table)
     story.append(Spacer(1, 16))
 
+    story.append(Paragraph("SSL Certificate", heading_style))
+    if ssl_ev.get("certificate_found"):
+        story.append(Paragraph(f"Issuer: {ssl_ev.get('issuer') or 'Unknown'}", body_style))
+        story.append(Paragraph(f"Valid From: {ssl_ev.get('valid_from')}", body_style))
+        story.append(Paragraph(f"Expires On: {ssl_ev.get('valid_until')}", body_style))
+        status = "Expired" if ssl_ev.get("is_expired") else "Valid"
+        story.append(Paragraph(f"Status: {status}", body_style))
+        if "trust_verified" in ssl_ev and ssl_ev.get("trust_verified") is not None:
+            trusted = "Yes" if ssl_ev.get("trust_verified") else "No"
+            story.append(Paragraph(f"Trusted by Browsers: {trusted}", body_style))
+        if ssl_ev.get("is_self_signed"):
+            story.append(Paragraph("Note: This certificate is self-signed.", body_style))
+        elif ssl_ev.get("trust_verified") is False and ssl_ev.get("verification_error"):
+            story.append(Paragraph(f"Verification Note: {ssl_ev['verification_error']}", body_style))
+    else:
+        story.append(Paragraph(ssl_ev.get("error") or "No certificate could be retrieved.", body_style))
+    story.append(Spacer(1, 16))
+
     story.append(Paragraph("Security Headers", heading_style))
+    if result["evidence"].get("headers", {}).get("error"):
+        story.append(Paragraph(result["evidence"]["headers"]["error"], body_style))
     headers = result["evidence"].get("headers", {}).get("headers", {})
     header_data = [["Header", "Status"]]
     for info in headers.values():

@@ -3,7 +3,7 @@ SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 
 
 def generate(evidence: dict) -> list:
-    
+
     findings = []
 
     https_evidence = evidence.get("https", {})
@@ -47,12 +47,31 @@ def generate(evidence: dict) -> list:
                     "severity": "Medium",
                     "recommendation": "Renew the certificate before it expires, and consider enabling automatic renewal.",
                 })
+
         if ssl_evidence.get("is_self_signed"):
             findings.append({
                 "finding": "Certificate appears to be self-signed",
                 "risk": "Self-signed certificates are not trusted by browsers by default.",
                 "severity": "Medium",
                 "recommendation": "Replace the self-signed certificate with one issued by a trusted certificate authority.",
+            })
+        elif (
+            not ssl_evidence.get("is_expired")
+            and ssl_evidence.get("trust_verified") is False
+        ):
+            # Untrusted for a reason other than being self-signed --
+            # e.g. issued by an unknown/private CA, incomplete chain,
+            # or a hostname mismatch.
+            detail = ssl_evidence.get("verification_error")
+            findings.append({
+                "finding": "Certificate is not trusted by browsers",
+                "risk": "Browsers will display security warnings, undermining user trust, even though the certificate has not expired.",
+                "severity": "Medium",
+                "recommendation": (
+                    "Investigate why the certificate fails verification"
+                    + (f" ({detail})" if detail else "")
+                    + " and replace it with one issued by a publicly trusted certificate authority."
+                ),
             })
 
     header_findings = {

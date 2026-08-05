@@ -34,6 +34,14 @@
         {{ 'Yes' if https_ev.https_available else 'No' }}
       </span>
     </div>
+    {% if https_ev.https_available and 'certificate_trusted' in https_ev and https_ev.certificate_trusted is not none %}
+    <div class="fact-row">
+      <span>Certificate Trusted</span>
+      <span class="{{ 'ok' if https_ev.certificate_trusted else 'missing' }}">
+        {{ 'Yes' if https_ev.certificate_trusted else 'No — see SSL Certificate panel' }}
+      </span>
+    </div>
+    {% endif %}
     <div class="fact-row">
       <span>HTTP Available</span>
       <span>{{ 'Yes' if https_ev.http_available else 'No' }}</span>
@@ -67,6 +75,19 @@
           {{ 'Expired' if ssl_ev.is_expired else 'Valid' }}
         </span>
       </div>
+      {% if 'trust_verified' in ssl_ev and ssl_ev.trust_verified is not none %}
+      <div class="fact-row">
+        <span>Trusted by Browsers</span>
+        <span class="{{ 'ok' if ssl_ev.trust_verified else 'missing' }}">
+          {{ 'Yes' if ssl_ev.trust_verified else 'No' }}
+        </span>
+      </div>
+      {% endif %}
+      {% if ssl_ev.is_self_signed %}
+        <p class="module-error">This certificate is self-signed.</p>
+      {% elif ssl_ev.trust_verified == false and ssl_ev.verification_error %}
+        <p class="module-error">{{ ssl_ev.verification_error }}</p>
+      {% endif %}
     {% else %}
       <p class="module-error">{{ ssl_ev.error or 'No certificate could be retrieved.' }}</p>
     {% endif %}
@@ -74,6 +95,9 @@
 
   <div class="module-card module-card-wide">
     <h2>Security Headers</h2>
+    {% if result.evidence.headers.error %}
+      <p class="module-error">{{ result.evidence.headers.error }}</p>
+    {% endif %}
     <table class="headers-table">
       <thead>
         <tr><th>Header</th><th>Status</th><th>Purpose</th></tr>
